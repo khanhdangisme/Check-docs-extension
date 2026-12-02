@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --primary: #4f46e5;
+        --primary-hover: #4338ca;
+        --primary-soft: #eef2ff;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+        --warn: #d97706;
+        --warn-soft: #fffbeb;
+        --ok: #059669;
+        --ok-soft: #ecfdf5;
+        --info: #0284c7;
+        --info-soft: #f0f9ff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial,
+          sans-serif;
+        font-size: 12px;
+        color: var(--text);
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Header */
+      .header {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px 0;
+        flex-shrink: 0;
+      }
+
+      .header-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text);
+      }
+
+      .brand-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--primary);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .score-pill {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+      }
+      .score-ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+        border-color: #a7f3d0;
+      }
+      .score-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+        border-color: #fde68a;
+      }
+      .score-bad {
+        background: var(--danger-soft);
+        color: var(--danger);
+        border-color: #fecaca;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+      }
+
+      .tab-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 7px 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        border-bottom: 2px solid transparent;
+        cursor: pointer;
+      }
+      .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+
+      /* Main scrollable body */
+      .content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 10px 18px;
+      }
+
+      /* Scan Mode Buttons */
+      .scan-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 7px 9px;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--text);
+        transition: all 0.15s ease;
+      }
+      .btn:hover:not(:disabled) {
+        background: #f1f5f9;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+      .btn-soft {
+        background: var(--primary-soft);
+        color: var(--primary);
+        border-color: #c7d2fe;
+      }
+      .btn-soft:hover:not(:disabled) {
+        background: #e0e7ff;
+      }
+      .btn-success {
+        background: var(--ok);
+        color: #fff;
+        border-color: var(--ok);
+      }
+      .btn-success:hover:not(:disabled) {
+        background: #047857;
+      }
+      .btn-sm {
+        padding: 4px 8px;
+        font-size: 11px;
+        border-radius: 6px;
+      }
+
+      /* Summary Strip */
+      .summary-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 7px 9px;
+        margin-bottom: 8px;
+      }
+
+      .stat-badges {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .stat-badge {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+      .sb-err {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .sb-warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .sb-info {
+        background: var(--info-soft);
+        color: var(--info);
+      }
+
+      /* 7 Priority Chips */
+      .section-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin: 8px 0 5px;
+      }
+
+      .chip-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+
+      .p-chip {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: #fff;
+        font-size: 10.5px;
+        overflow: hidden;
+      }
+      .p-chip.has-err {
+        border-color: #fecaca;
+        background: var(--danger-soft);
+        color: #991b1b;
+      }
+      .p-chip.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+      .p-chip-main {
+        border: none;
+        background: transparent;
+        padding: 3px 6px;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .p-count {
+        font-size: 9.5px;
+        font-weight: 800;
+        padding: 1px 4px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: #475569;
+      }
+      .p-chip.has-err .p-count {
+        background: var(--danger);
+        color: #fff;
+      }
+      .p-fix-btn {
+        border: none;
+        border-left: 1px solid #fecaca;
+        background: transparent;
+        padding: 3px 5px;
+        cursor: pointer;
+        color: var(--danger);
+        font-weight: 700;
+        font-size: 10px;
+      }
+      .p-fix-btn:hover {
+        background: #fee2e2;
+      }
+
+      /* Filter & Fix All Bar */
+      .filter-row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      select,
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 6px 8px;
+        font-size: 11.5px;
+        background: #fff;
+        color: var(--text);
+        outline: none;
+      }
+      select:focus,
+      input:focus {
+        border-color: var(--primary);
+      }
+
+      .fix-all-btn {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 8px 10px;
+      }
+
+      /* Issue Card */
+      .issue-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 10px;
+        margin-bottom: 8px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      }
+      .issue-card:hover {
+        border-color: #c7d2fe;
+      }
+
+      .issue-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 5px;
+      }
+
+      .sev-tag {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .sev-error {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .sev-warning {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .sev-info {
+        background: #e0f2fe;
+        color: #075985;
+      }
+
+      .prio-tag {
+        font-size: 9.5px;
+        font-weight: 700;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--danger);
+        color: #fff;
+      }
+
+      .loc-text {
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 170px;
+      }
+
+      .issue-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.35;
+        margin-bottom: 4px;
+      }
+
+      .issue-snippet {
+        font-size: 11px;
+        font-style: italic;
+        font-family: Georgia, "Times New Roman", serif;
+        color: #334155;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px 7px;
+        margin-bottom: 6px;
+        word-break: break-word;
+      }
+      .issue-snippet mark {
+        background: #fecaca;
+        color: #991b1b;
+        font-weight: 700;
+        padding: 0 2px;
+        border-radius: 3px;
+      }
+
+      .diff-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-bottom: 7px;
+      }
+      .diff-box {
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 10.5px;
+        overflow: hidden;
+      }
+      .diff-cur {
+        background: #fef2f2;
+        border: 1px solid #fee2e2;
+        color: #991b1b;
+      }
+      .diff-exp {
+        background: #ecfdf5;
+        border: 1px solid #d1fae5;
+        color: #065f46;
+      }
+      .diff-lbl {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .diff-val {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .issue-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        padding-top: 6px;
+        border-top: 1px solid #f1f5f9;
+      }
+
+      /* Empty / Status States */
+      .state-box {
+        text-align: center;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 22px 14px;
+        margin-top: 8px;
+      }
+      .state-icon {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      .state-title {
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .state-desc {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      /* Settings Form */
+      .card-box {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      .card-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: var(--text);
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .field label {
+        display: block;
+        font-size: 10.5px;
+        color: var(--muted);
+        margin-bottom: 3px;
+        font-weight: 600;
+      }
+      .toggle-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 4px 0;
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+      .toggle-item input {
+        margin-top: 2px;
+        accent-color: var(--primary);
+      }
+
+      /* Loading Overlay & Toast */
+      .loading-banner {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        border: 1px solid #c7d2fe;
+        border-radius: 8px;
+        padding: 7px 10px;
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 11.5px;
+      }
+      .loading-banner.show {
+        display: flex;
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid #c7d2fe;
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        background: #0f172a;
+        color: #fff;
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 8px 11px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        display: none;
+        z-index: 100;
+      }
+      .toast.show {
+        display: block;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- HEADER -->
+    <div class="header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot">CD</span>
+          <span>CheckDocs DATN</span>
+        </div>
+        <span id="scorePill" class="score-pill score-ok">--/100</span>
+      </div>
+      <div class="tabs">
+        <button id="tabCheck" class="tab-btn active" onclick="switchTab('check')">
+          Kiểm tra & Fix
+        </button>
+        <button id="tabSettings" class="tab-btn" onclick="switchTab('settings')">
+          Quy chuẩn
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="content">
+      <div id="loadingBanner" class="loading-banner">
+        <div class="spinner"></div>
+        <span id="loadingText">Đang quét Google Docs...</span>
+      </div>
+
+      <!-- TAB 1: CHECK & FIX -->
+      <div id="viewCheck">
+        <div class="scan-grid">
+          <button
+            id="btnScanFull"
+            class="btn btn-primary"
+            onclick="runScan('full')"
+          >
+            Quét Full tài liệu
+          </button>
+          <button
+            id="btnScanSel"
+            class="btn btn-soft"
+            onclick="runScan('selection')"
+            title="Bôi đen đoạn văn bản trên Google Docs rồi bấm nút này"
+          >
+            Quét khối bôi đen
+          </button>
+        </div>
+
+        <div id="scopeNotice" class="hidden" style="font-size: 10.5px; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 7px; padding: 5px 8px; margin-bottom: 8px;"></div>
+
+        <!-- Summary -->
+        <div id="summaryBar" class="summary-bar hidden">
+          <div class="stat-badges">
+            <span id="cntErr" class="stat-badge sb-err">0 Lỗi</span>
+            <span id="cntWarn" class="stat-badge sb-warn">0 Cảnh báo</span>
+            <span id="cntInfo" class="stat-badge sb-info">0 Gợi ý</span>
+          </div>
+          <span id="docStats" style="font-size: 10px; color: #64748b"></span>
+        </div>
+
+        <!-- 7 Priority Quick Chips -->
+        <div id="prioritySection" class="hidden">
+          <div class="section-label">7 Lỗi ưu tiên (bấm ⚡ để fix nhóm)</div>
+          <div id="priorityChips" class="chip-wrap"></div>
+        </div>
+
+        <!-- Filters + Fix All -->
+        <div id="controlsSection" class="hidden">
+          <div class="filter-row">
+            <select id="catFilter" onchange="renderIssues()">
+              <option value="all">Tất cả nhóm lỗi</option>
+              <option value="priority">7 Lỗi ưu tiên</option>
+              <option value="typography">Font, Kiểu & Căn lề</option>
+              <option value="spacing">Giãn dòng & Lề đoạn</option>
+              <option value="layout">Bố cục trang (A4)</option>
+              <option value="numbering">Đánh số Figure/Table</option>
+              <option value="word_setup">Sạch văn bản</option>
+            </select>
+          </div>
+          <button
+            id="btnFixAll"
+            class="btn btn-success fix-all-btn"
+            onclick="fixAllVisible()"
+          >
+            Fix tất cả (0 lỗi)
+          </button>
+        </div>
+
+        <!-- Issue List -->
+        <div id="issueList"></div>
+      </div>
+
+      <!-- TAB 2: SETTINGS / PRESET -->
+      <div id="viewSettings" class="hidden">
+        <div class="card-box">
+          <div class="card-title">Chọn nhanh Bộ Quy Chuẩn (Preset)</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;">
+            <button class="btn btn-sm" onclick="choosePreset('datn-standard')">
+              ĐATN 13pt
+            </button>
+            <button class="btn btn-sm" onclick="choosePreset('fpt-capstone-12pt')">
+              FPT 12pt
+            </button>
+            <button class="btn btn-sm" onclick="choosePreset('quick-7-errors')">
+              Chỉ 7 lỗi
+            </button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">Thông số chữ & Bố cục trang (cm)</div>
+          <div class="field-grid">
+            <div class="field">
+              <label>Font mặc định</label>
+              <input id="setFont" type="text" value="Times New Roman" />
+            </div>
+            <div class="field">
+              <label>Cỡ chữ Body (pt)</label>
+              <input id="setBodyPt" type="number" step="0.5" value="13" />
+            </div>
+            <div class="field">
+              <label>Giãn dòng Body</label>
+              <input id="setLineSp" type="number" step="0.05" value="1.5" />
+            </div>
+            <div class="field">
+              <label>Lề Trái (cm)</label>
+              <input id="setMarL" type="number" step="0.1" value="3" />
+            </div>
+            <div class="field">
+              <label>Lề Phải (cm)</label>
+              <input id="setMarR" type="number" step="0.1" value="2" />
+            </div>
+            <div class="field">
+              <label>Lề Trên (cm)</label>
+              <input id="setMarT" type="number" step="0.1" value="2" />
+            </div>
+            <div class="field">
+              <label>Lề Dưới (cm)</label>
+              <input id="setMarB" type="number" step="0.1" value="2" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">Bật / Tắt quy tắc kiểm tra</div>
+          <div id="toggleList"></div>
+        </div>
+
+        <button
+          class="btn btn-primary"
+          style="width: 100%; margin-bottom: 8px; padding: 8px;"
+          onclick="saveUserSettings()"
+        >
+          Lưu Quy chuẩn & Quét lại
+        </button>
+
+        <div class="card-box" style="background: #f8fafc;">
+          <div class="card-title">Demo nhanh cho Leader</div>
+          <p style="margin: 0 0 8px; font-size: 11px; color: #64748b; line-height: 1.4;">
+            Chèn sẵn 1 đoạn báo cáo mẫu có đủ 7 lỗi thực tế + hình ảnh dính Heading + bảng sai font vào cuối tài liệu hiện tại để test.
+          </p>
+          <button
+            class="btn btn-soft"
+            style="width: 100%;"
+            onclick="runInsertDemo()"
+          >
+            Chèn nội dung mẫu có sẵn lỗi
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      var INITIAL_MODE = "<?!= initialMode ?>";
+      if (INITIAL_MODE !== "selection") INITIAL_MODE = "full";
+
+      var currentMode = INITIAL_MODE;
+      var currentResult = null;
+      var currentSettings = null;
+      var activePriorityFilter = null;
+      var busy = false;
+
+      var PRIORITY_LABELS = {
+        1: "#1 Style",
+        2: '#2 Gạch "—"',
+        3: "#3 Ảnh H",
+        4: "#4 Số Fig/Tbl",
+        5: "#5 Cấp H",
+        6: "#6 Font",
+        7: "#7 Size",
+      };
+
+      var TOGGLE_META = [
+        ["missingHeadingStyle", "#1 Thiếu style Heading"],
+        ["aiEmDash", '#2 Dấu gạch dài "—" / "–" (AI)'],
+        ["imageInHeading", "#3 Ảnh dính style Heading"],
+        ["figureTableNumbering", "#4 Sai số Figure / Table"],
+        ["wrongHeadingLevel", "#5 Sai cấp độ Heading"],
+        ["wrongFontFamily", "#6 Sai font chữ"],
+        ["wrongFontSize", "#7 Sai kích thước chữ (pt)"],
+        ["wrongFontStyle", "Kiểu chữ (Bold / Italic / Uppercase)"],
+        ["wrongAlignment", "Căn lề đoạn văn"],
+        ["wrongFontColor", "Màu chữ đen (#000000)"],
+        ["wrongLineSpacing", "Giãn dòng (Line Spacing)"],
+        ["wrongParagraphSpacing", "Khoảng cách Before / After"],
+        ["wrongIndent", "Thụt đầu dòng & Hanging Indent"],
+        ["pageSetup", "Bố cục trang A4 & Lề 3-2-2-2 cm"],
+        ["manualSpaceAlignment", "Nhiều dấu cách liên tiếp"],
+      ];
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function highlightDash(s) {
+        return escapeHtml(s).replace(/([—–])/g, "<mark>$1</mark>");
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(function () {
+          el.classList.remove("show");
+        }, 3200);
+      }
+
+      function setLoading(isLoading, msg) {
+        busy = isLoading;
+        var banner = document.getElementById("loadingBanner");
+        document.getElementById("loadingText").textContent =
+          msg || "Đang xử lý...";
+        banner.classList.toggle("show", isLoading);
+        document.getElementById("btnScanFull").disabled = isLoading;
+        document.getElementById("btnScanSel").disabled = isLoading;
+        var fixAll = document.getElementById("btnFixAll");
+        if (fixAll) fixAll.disabled = isLoading;
+      }
+
+      function switchTab(tab) {
+        var isCheck = tab === "check";
+        document
+          .getElementById("tabCheck")
+          .classList.toggle("active", isCheck);
+        document
+          .getElementById("tabSettings")
+          .classList.toggle("active", !isCheck);
+        document
+          .getElementById("viewCheck")
+          .classList.toggle("hidden", !isCheck);
+        document
+          .getElementById("viewSettings")
+          .classList.toggle("hidden", isCheck);
+        if (!isCheck && !currentSettings) {
+          loadSettings();
+        }
+      }
+
+      function runScan(mode) {
+        currentMode = mode || "full";
+        activePriorityFilter = null;
+        setLoading(
+          true,
+          currentMode === "selection"
+            ? "Đang quét đoạn đang bôi đen..."
+            : "Đang quét toàn bộ tài liệu..."
+        );
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false);
+            currentResult = res;
+            renderResult();
+          })
+          .withFailureHandler(function (err) {
+            setLoading(false);
+            showToast("Lỗi khi quét: " + (err && err.message ? err.message : err));
+          })
+          .scanDocument(currentMode);
+      }
+
+      function getFilteredIssues() {
+        if (!currentResult || !currentResult.issues) return [];
+        var cat = document.getElementById("catFilter").value;
+        return currentResult.issues.filter(function (iss) {
+          if (
+            activePriorityFilter !== null &&
+            iss.priorityBadge !== activePriorityFilter
+          ) {
+            return false;
+          }
+          if (cat !== "all" && iss.category !== cat) return false;
+          return true;
+        });
+      }
+
+      function renderResult() {
+        var res = currentResult;
+        if (!res) return;
+
+        // Score pill
+        var pill = document.getElementById("scorePill");
+        pill.textContent = res.score + "/100";
+        pill.className =
+          "score-pill " +
+          (res.score >= 90
+            ? "score-ok"
+            : res.score >= 65
+            ? "score-warn"
+            : "score-bad");
+
+        // Scope notice
+        var notice = document.getElementById("scopeNotice");
+        if (res.mode === "selection") {
+          notice.classList.remove("hidden");
+          notice.textContent = res.fromCursor
+            ? "Phạm vi: Đoạn đang đặt con trỏ (bôi đen nhiều đoạn để quét cả khối)."
+            : "Phạm vi: Khối đang bôi đen (" +
+              res.stats.scopedCount +
+              " đoạn).";
+        } else {
+          notice.classList.add("hidden");
+        }
+
+        if (res.needsSelection) {
+          document.getElementById("summaryBar").classList.add("hidden");
+          document.getElementById("prioritySection").classList.add("hidden");
+          document.getElementById("controlsSection").classList.add("hidden");
+          document.getElementById("issueList").innerHTML =
+            '<div class="state-box">' +
+            '<div class="state-icon">🖱️</div>' +
+            '<div class="state-title">Chưa có vùng bôi đen</div>' +
+            '<div class="state-desc">Hãy bôi đen (quét khối) đoạn văn bản cần kiểm tra trên Google Docs rồi bấm <strong>Quét khối bôi đen</strong>.</div>' +
+            "</div>";
+          return;
+        }
+
+        document.getElementById("summaryBar").classList.remove("hidden");
+        document.getElementById("prioritySection").classList.remove("hidden");
+        document.getElementById("controlsSection").classList.remove("hidden");
+
+        document.getElementById("cntErr").textContent =
+          res.summary.errors + " Lỗi";
+        document.getElementById("cntWarn").textContent =
+          res.summary.warnings + " Cảnh báo";
+        document.getElementById("cntInfo").textContent =
+          res.summary.info + " Gợi ý";
+        document.getElementById("docStats").textContent =
+          res.stats.scopedCount +
+          " đoạn • " +
+          res.stats.images +
+          " ảnh • " +
+          res.stats.tables +
+          " bảng";
+
+        renderPriorityChips();
+        renderIssues();
+      }
+
+      function renderPriorityChips() {
+        var wrap = document.getElementById("priorityChips");
+        var counts = currentResult.summary.priorityCounts || {};
+        var html = "";
+        for (var p = 1; p <= 7; p++) {
+          var cnt = counts[p] || 0;
+          var cls =
+            "p-chip" +
+            (activePriorityFilter === p ? " active" : cnt > 0 ? " has-err" : "");
+          html +=
+            '<div class="' +
+            cls +
+            '">' +
+            '<button class="p-chip-main" onclick="togglePriority(' +
+            p +
+            ')">' +
+            PRIORITY_LABELS[p] +
+            ' <span class="p-count">' +
+            cnt +
+            "</span></button>";
+          if (cnt > 0) {
+            html +=
+              '<button class="p-fix-btn" title="Fix nhanh nhóm này" onclick="fixPriorityGroup(' +
+              p +
+              ')">⚡</button>';
+          }
+          html += "</div>";
+        }
+        wrap.innerHTML = html;
+      }
+
+      function togglePriority(p) {
+        activePriorityFilter = activePriorityFilter === p ? null : p;
+        renderPriorityChips();
+        renderIssues();
+      }
+
+      function renderIssues() {
+        var list = getFilteredIssues();
+        var btnFixAll = document.getElementById("btnFixAll");
+        var fixableCount = list.filter(function (i) {
+          return i.autoFixable && i.fixAction;
+        }).length;
+        btnFixAll.textContent = "Fix tất cả (" + fixableCount + " lỗi)";
+        btnFixAll.disabled = busy || fixableCount === 0;
+
+        var container = document.getElementById("issueList");
+        if (list.length === 0) {
+          container.innerHTML =
+            '<div class="state-box">' +
+            '<div class="state-icon">✅</div>' +
+            '<div class="state-title">' +
+            (currentResult.issues.length === 0
+              ? "Tài liệu đã đạt chuẩn 100%!"
+              : "Không có lỗi khớp bộ lọc") +
+            "</div>" +
+            '<div class="state-desc">' +
+            (currentResult.issues.length === 0
+              ? "Mọi đoạn văn, tiêu đề, hình ảnh và bố cục trong phạm vi đã đúng quy chuẩn."
+              : "Hãy chọn lại bộ lọc để xem các lỗi khác.") +
+            "</div></div>";
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < list.length; i++) {
+          var iss = list[i];
+          var sevCls =
+            iss.severity === "error"
+              ? "sev-error"
+              : iss.severity === "warning"
+              ? "sev-warning"
+              : "sev-info";
+          var sevTxt =
+            iss.severity === "error"
+              ? "Lỗi"
+              : iss.severity === "warning"
+              ? "Cảnh báo"
+              : "Gợi ý";
+
+          html +=
+            '<div class="issue-card">' +
+            '<div class="issue-meta">' +
+            '<span class="sev-tag ' +
+            sevCls +
+            '">' +
+            sevTxt +
+            "</span>" +
+            (iss.priorityBadge
+              ? '<span class="prio-tag">#' + iss.priorityBadge + "</span>"
+              : "") +
+            '<span class="loc-text" title="' +
+            escapeHtml(iss.locationLabel) +
+            '">' +
+            escapeHtml(iss.locationLabel) +
+            "</span>" +
+            "</div>" +
+            '<div class="issue-title">' +
+            escapeHtml(iss.title) +
+            "</div>" +
+            '<div class="issue-snippet">“' +
+            highlightDash(iss.snippet) +
+            "”</div>" +
+            '<div class="diff-grid">' +
+            '<div class="diff-box diff-cur"><div class="diff-lbl">Hiện tại</div><div class="diff-val" title="' +
+            escapeHtml(iss.currentValue) +
+            '">' +
+            escapeHtml(iss.currentValue) +
+            "</div></div>" +
+            '<div class="diff-box diff-exp"><div class="diff-lbl">Quy chuẩn</div><div class="diff-val" title="' +
+            escapeHtml(iss.expectedValue) +
+            '">' +
+            escapeHtml(iss.expectedValue) +
+            "</div></div>" +
+            "</div>" +
+            '<div class="issue-actions">' +
+            (iss.path && iss.path.kind !== "page"
+              ? '<button class="btn btn-sm" onclick="onJump(\'' +
+                iss.id +
+                "')\">Đi tới lỗi</button>"
+              : "<span></span>") +
+            (iss.autoFixable && iss.fixAction
+              ? '<button class="btn btn-primary btn-sm" onclick="onFixSingle(\'' +
+                iss.id +
+                "')\">Fix lỗi này</button>"
+              : "") +
+            "</div></div>";
+        }
+        container.innerHTML = html;
+      }
+
+      function findIssueById(id) {
+        if (!currentResult || !currentResult.issues) return null;
+        for (var i = 0; i < currentResult.issues.length; i++) {
+          if (currentResult.issues[i].id === id) return currentResult.issues[i];
+        }
+        return null;
+      }
+
+      function onJump(issueId) {
+        var iss = findIssueById(issueId);
+        if (!iss || !iss.path) return;
+        google.script.run
+          .withSuccessHandler(function (ok) {
+            if (!ok) showToast("Không tìm thấy vị trí đoạn (hãy quét lại).");
+          })
+          .jumpToIssue(iss.path);
+      }
+
+      function executeFixes(actions, label) {
+        if (!actions || actions.length === 0) return;
+        setLoading(true, "Đang áp dụng: " + label + "...");
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false);
+            currentResult = res;
+            renderResult();
+            showToast(
+              "Đã sửa xong (" +
+                (res.appliedCount || actions.length) +
+                " thao tác). Nhấn Ctrl/Cmd+Z trên Docs nếu muốn Undo."
+            );
+          })
+          .withFailureHandler(function (err) {
+            setLoading(false);
+            showToast("Lỗi khi sửa: " + (err && err.message ? err.message : err));
+          })
+          .applyFixesAndRescan(actions, currentMode);
+      }
+
+      function onFixSingle(issueId) {
+        var iss = findIssueById(issueId);
+        if (!iss || !iss.fixAction) return;
+        executeFixes([iss.fixAction], iss.title);
+      }
+
+      function fixPriorityGroup(p) {
+        if (!currentResult) return;
+        var actions = currentResult.issues
+          .filter(function (i) {
+            return i.priorityBadge === p && i.autoFixable && i.fixAction;
+          })
+          .map(function (i) {
+            return i.fixAction;
+          });
+        executeFixes(actions, PRIORITY_LABELS[p]);
+      }
+
+      function fixAllVisible() {
+        var list = getFilteredIssues();
+        var actions = list
+          .filter(function (i) {
+            return i.autoFixable && i.fixAction;
+          })
+          .map(function (i) {
+            return i.fixAction;
+          });
+        executeFixes(actions, actions.length + " lỗi");
+      }
+
+      // SETTINGS
+      function loadSettings() {
+        google.script.run
+          .withSuccessHandler(function (s) {
+            currentSettings = s;
+            renderSettingsForm(s);
+          })
+          .getSettings();
+      }
+
+      function renderSettingsForm(s) {
+        document.getElementById("setFont").value = s.defaultFont;
+        document.getElementById("setBodyPt").value = s.bodyFontSizePt;
+        document.getElementById("setLineSp").value = s.defaultLineSpacing;
+        document.getElementById("setMarL").value = s.marginLeftCm;
+        document.getElementById("setMarR").value = s.marginRightCm;
+        document.getElementById("setMarT").value = s.marginTopCm;
+        document.getElementById("setMarB").value = s.marginBottomCm;
+
+        var html = "";
+        for (var i = 0; i < TOGGLE_META.length; i++) {
+          var key = TOGGLE_META[i][0];
+          var lbl = TOGGLE_META[i][1];
+          var checked = s.toggles && s.toggles[key] ? "checked" : "";
+          html +=
+            '<label class="toggle-item">' +
+            '<input type="checkbox" id="tg_' +
+            key +
+            '" ' +
+            checked +
+            " />" +
+            "<span>" +
+            escapeHtml(lbl) +
+            "</span></label>";
+        }
+        document.getElementById("toggleList").innerHTML = html;
+      }
+
+      function choosePreset(presetId) {
+        setLoading(true, "Đang nạp Preset...");
+        google.script.run
+          .withSuccessHandler(function (s) {
+            setLoading(false);
+            currentSettings = s;
+            renderSettingsForm(s);
+            showToast("Đã nạp bộ quy chuẩn mới!");
+            switchTab("check");
+            runScan(currentMode);
+          })
+          .applyPresetDefaults(presetId);
+      }
+
+      function saveUserSettings() {
+        var toggles = {};
+        for (var i = 0; i < TOGGLE_META.length; i++) {
+          var key = TOGGLE_META[i][0];
+          var cb = document.getElementById("tg_" + key);
+          toggles[key] = cb ? cb.checked : true;
+        }
+        var payload = {
+          presetId: (currentSettings && currentSettings.presetId) || "custom",
+          defaultFont: document.getElementById("setFont").value.trim() || "Times New Roman",
+          bodyFontSizePt: Number(document.getElementById("setBodyPt").value) || 13,
+          defaultLineSpacing: Number(document.getElementById("setLineSp").value) || 1.5,
+          paperWidthCm: 21,
+          paperHeightCm: 29.7,
+          marginLeftCm: Number(document.getElementById("setMarL").value) || 3,
+          marginRightCm: Number(document.getElementById("setMarR").value) || 2,
+          marginTopCm: Number(document.getElementById("setMarT").value) || 2,
+          marginBottomCm: Number(document.getElementById("setMarB").value) || 2,
+          toggles: toggles,
+        };
+
+        setLoading(true, "Đang lưu quy chuẩn...");
+        google.script.run
+          .withSuccessHandler(function (s) {
+            setLoading(false);
+            currentSettings = s;
+            showToast("Đã lưu quy chuẩn!");
+            switchTab("check");
+            runScan(currentMode);
+          })
+          .saveSettings(payload);
+      }
+
+      function runInsertDemo() {
+        setLoading(true, "Đang chèn nội dung mẫu có lỗi...");
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false);
+            currentResult = res;
+            switchTab("check");
+            renderResult();
+            showToast("Đã chèn nội dung mẫu lỗi vào cuối tài liệu!");
+          })
+          .withFailureHandler(function (err) {
+            setLoading(false);
+            showToast("Lỗi: " + (err && err.message ? err.message : err));
+          })
+          .insertSampleBuggyContent();
+      }
+
+      // Auto-run initial scan on sidebar open
+      window.addEventListener("load", function () {
+        loadSettings();
+        runScan(INITIAL_MODE);
+      });
+    </script>
+  </body>
+</html>

@@ -1,6 +1,9 @@
-# CheckDocs DATN — Kiểm tra & Tự động Chuẩn hóa Báo cáo Đồ án (`.docx`)
+# CheckDocs DATN — Kiểm tra & Tự động Chuẩn hóa Báo cáo Đồ án
 
-Ứng dụng Web App (Next.js + TypeScript + Tailwind CSS) chạy **100% trên trình duyệt** giúp kiểm tra và tự động chuẩn hóa định dạng báo cáo đồ án tốt nghiệp, SRS, SDD theo bộ quy chuẩn trong `checkdocreport.md` — không cần Google Cloud OAuth, không upload tài liệu lên server.
+Bộ công cụ kiểm tra và tự động chuẩn hóa định dạng báo cáo đồ án tốt nghiệp, SRS, SDD theo quy chuẩn trong `checkdocreport.md` — **không cần API key, không tốn chi phí**, gồm **2 phiên bản dùng song song**:
+
+1. **Google Docs Sidebar Add-on (`apps-script/`)** — Nhúng chạy trực tiếp song song bên phải giao diện Google Docs: hỗ trợ **quét khối bôi đen trực tiếp**, click vào lỗi nhảy thẳng tới đoạn lỗi trên Docs, fix từng lỗi / fix tất cả live (hỗ trợ `Ctrl/Cmd + Z`). Xem hướng dẫn gắn trong 60 giây tại [`apps-script/README.md`](./apps-script/README.md).
+2. **Web App Next.js (`.docx`)** — Chạy 100% trên trình duyệt, sẵn sàng deploy Vercel cho việc kiểm tra & chuẩn hóa file Microsoft Word (`.docx`) trước khi nộp.
 
 ## Tính năng chính
 
