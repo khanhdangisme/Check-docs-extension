@@ -2291,19 +2291,33 @@ function applyFixesAndRescan(actions, mode) {
         break;
       }
 
-      case "set_font_family":
+      case "set_font_family": {
+        var fam = payload.fontFamily || settings.defaultFont;
         if (textObj.getText().length > 0) {
-          textObj.setFontFamily(payload.fontFamily || settings.defaultFont);
+          textObj.setFontFamily(fam);
         }
+        try {
+          var famAttr = {};
+          famAttr[DocumentApp.Attribute.FONT_FAMILY] = fam;
+          p.setAttributes(famAttr);
+        } catch (e) {}
         appliedCount++;
         break;
+      }
 
-      case "set_font_size":
+      case "set_font_size": {
+        var sz = Number(payload.fontSizePt) || settings.bodyFontSizePt;
         if (textObj.getText().length > 0) {
-          textObj.setFontSize(Number(payload.fontSizePt) || settings.bodyFontSizePt);
+          textObj.setFontSize(sz);
         }
+        try {
+          var szAttr = {};
+          szAttr[DocumentApp.Attribute.FONT_SIZE] = sz;
+          p.setAttributes(szAttr);
+        } catch (e) {}
         appliedCount++;
         break;
+      }
 
       case "set_font_style": {
         var txt = textObj.getText();
@@ -2315,16 +2329,30 @@ function applyFixesAndRescan(actions, mode) {
           textObj.setBold(Boolean(payload.bold));
           textObj.setItalic(Boolean(payload.italic));
         }
+        try {
+          var stAttr = {};
+          stAttr[DocumentApp.Attribute.BOLD] = Boolean(payload.bold);
+          stAttr[DocumentApp.Attribute.ITALIC] = Boolean(payload.italic);
+          p.setAttributes(stAttr);
+        } catch (e) {}
         appliedCount++;
         break;
       }
 
-      case "set_font_color":
+      case "set_font_color": {
+        var col = payload.colorHex || "#000000";
+        if (col.charAt(0) !== "#") col = "#" + col;
         if (textObj.getText().length > 0) {
-          textObj.setForegroundColor(payload.colorHex || "#000000");
+          textObj.setForegroundColor(col);
         }
+        try {
+          var colAttr = {};
+          colAttr[DocumentApp.Attribute.FOREGROUND_COLOR] = col;
+          p.setAttributes(colAttr);
+        } catch (e) {}
         appliedCount++;
         break;
+      }
 
       case "set_alignment":
         p.setAlignment(strToAlignmentEnum_(payload.alignment || "justify"));
@@ -2703,6 +2731,11 @@ function doPost(e) {
           appliedCount++;
           break;
 
+        case "fix_manual_line_breaks":
+          textObj.replaceText("\\u000b", " ");
+          appliedCount++;
+          break;
+
         case "fix_caption":
         case "fix_figure_table_number":
         case "fix_caption_style_split": {
@@ -2736,19 +2769,33 @@ function doPost(e) {
           break;
         }
 
-        case "set_font_family":
+        case "set_font_family": {
+          var bFam = pl.fontFamily || defaultFont;
           if (textObj.getText().length > 0) {
-            textObj.setFontFamily(pl.fontFamily || defaultFont);
+            textObj.setFontFamily(bFam);
           }
+          try {
+            var bFamAttr = {};
+            bFamAttr[DocumentApp.Attribute.FONT_FAMILY] = bFam;
+            p.setAttributes(bFamAttr);
+          } catch (e) {}
           appliedCount++;
           break;
+        }
 
-        case "set_font_size":
+        case "set_font_size": {
+          var bSz = Number(pl.fontSizePt) || bodyFontPt;
           if (textObj.getText().length > 0) {
-            textObj.setFontSize(Number(pl.fontSizePt) || bodyFontPt);
+            textObj.setFontSize(bSz);
           }
+          try {
+            var bSzAttr = {};
+            bSzAttr[DocumentApp.Attribute.FONT_SIZE] = bSz;
+            p.setAttributes(bSzAttr);
+          } catch (e) {}
           appliedCount++;
           break;
+        }
 
         case "set_font_style": {
           var txt = textObj.getText();
@@ -2760,18 +2807,30 @@ function doPost(e) {
             textObj.setBold(Boolean(pl.bold));
             textObj.setItalic(Boolean(pl.italic));
           }
+          try {
+            var bStAttr = {};
+            bStAttr[DocumentApp.Attribute.BOLD] = Boolean(pl.bold);
+            bStAttr[DocumentApp.Attribute.ITALIC] = Boolean(pl.italic);
+            p.setAttributes(bStAttr);
+          } catch (e) {}
           appliedCount++;
           break;
         }
 
-        case "set_font_color":
+        case "set_font_color": {
+          var hex = String(pl.colorHex || "000000");
+          if (hex.charAt(0) !== "#") hex = "#" + hex;
           if (textObj.getText().length > 0) {
-            var hex = String(pl.colorHex || "000000");
-            if (hex.charAt(0) !== "#") hex = "#" + hex;
             textObj.setForegroundColor(hex);
           }
+          try {
+            var bColAttr = {};
+            bColAttr[DocumentApp.Attribute.FOREGROUND_COLOR] = hex;
+            p.setAttributes(bColAttr);
+          } catch (e) {}
           appliedCount++;
           break;
+        }
 
         case "set_alignment":
           p.setAlignment(strToAlignmentEnum_(pl.alignment || "justify"));

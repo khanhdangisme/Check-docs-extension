@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRESETS } from "../presets";
 import { generateSampleReportDocx } from "../docx/sampleGenerator";
@@ -181,5 +182,56 @@ describe("CheckDocs DATN Engine (OOXML Parser + RuleEngine + Auto-Fixer)", () =>
     expect(textAfter).toContain("Figure A.1.");
     expect(textAfter).toContain("Table 1.1.");
     expect(textAfter).toContain("Table 2.1.");
+  });
+
+  it("correctly handles Google Docs export quirks: tblHeader val='0' and stale pPr color on bullet lists", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "[Content_Types].xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`
+    );
+    zip.file(
+      "word/document.xml",
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:tbl>
+      <w:tr>
+        <w:trPr><w:tblHeader w:val="1"/></w:trPr>
+        <w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Hạng mục</w:t></w:r></w:p></w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr><w:tblHeader w:val="0"/></w:trPr>
+        <w:tc><w:p><w:r><w:t>Thương hiệu</w:t></w:r></w:p></w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>
+        <w:rPr><w:color w:val="334155"/></w:rPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="26"/><w:color w:val="000000"/></w:rPr>
+        <w:t>Tuần 3-4: Tổ chức demo nội bộ.</w:t>
+      </w:r>
+    </w:p>
+  </w:body>
+</w:document>`
+    );
+
+    const buf = await zip.generateAsync({ type: "arraybuffer" });
+    const parsed = await parseDocx(buf, "gdocs-quirks.docx");
+
+    const row0 = parsed.blocks.find((b) => b.text.includes("Hạng mục"));
+    const row1 = parsed.blocks.find((b) => b.text.includes("Thương hiệu"));
+    const bullet = parsed.blocks.find((b) => b.text.includes("Tuần 3-4"));
+
+    expect(row0?.componentType).toBe("table_header");
+    expect(row1?.componentType).toBe("table_content");
+    expect(bullet?.colorHex).toBe("000000");
   });
 });

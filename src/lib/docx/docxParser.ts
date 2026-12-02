@@ -1020,13 +1020,27 @@ export async function parseDocx(
         let maxCols = 0;
         let firstText = "";
 
-        rows.forEach((trEl, rIdx) => {
+        const rowFlags = rows.map((trEl) => {
           const trPr = getDirectChild(trEl, "trPr");
-          const tblHeader = trPr ? getDirectChild(trPr, "tblHeader") : null;
-          const cantSplit = trPr ? getDirectChild(trPr, "cantSplit") : null;
-          const isHeader = rIdx === 0 || Boolean(tblHeader);
-          if (rIdx === 0 && tblHeader) hasRepeatHeaderRow = true;
-          if (!cantSplit) rowsAllowBreak = true;
+          const tblHeaderEl = trPr ? getDirectChild(trPr, "tblHeader") : null;
+          const cantSplitEl = trPr ? getDirectChild(trPr, "cantSplit") : null;
+          return {
+            hasTblHeader: parseBoolW(tblHeaderEl) === true,
+            hasCantSplit: parseBoolW(cantSplitEl) === true,
+          };
+        });
+
+        // Guard: if Google Docs/Word erroneously tags ALL rows of a multi-row table with tblHeader,
+        // only row 0 is treated as the header row.
+        const allRowsMarkedHeader =
+          rows.length > 1 && rowFlags.every((f) => f.hasTblHeader);
+
+        rows.forEach((trEl, rIdx) => {
+          const { hasTblHeader, hasCantSplit } = rowFlags[rIdx];
+          const isHeader =
+            rIdx === 0 || (!allRowsMarkedHeader && hasTblHeader && rIdx === 1 && rowFlags[0].hasTblHeader);
+          if (rIdx === 0 && hasTblHeader) hasRepeatHeaderRow = true;
+          if (!hasCantSplit) rowsAllowBreak = true;
 
           const cells = getDirectChildren(trEl, "tc");
           if (cells.length > maxCols) maxCols = cells.length;
@@ -1216,7 +1230,7 @@ export async function parseDocx(
       let italicCount = 0;
       let underlineCount = 0;
       let allCapsCount = 0;
-      let dominantColor = paraBaseRPr.colorHex || "000000";
+      let dominantColor = textRuns.length > 0 ? "000000" : paraBaseRPr.colorHex || "000000";
 
       for (const r of textRuns) {
         fontSet.add(r.fontFamily || paraBaseRPr.fontFamily || themeFonts.minorLatin);
@@ -1225,8 +1239,9 @@ export async function parseDocx(
         if (r.italic) italicCount++;
         if (r.underline) underlineCount++;
         if (r.allCaps) allCapsCount++;
-        if (r.colorHex && r.colorHex !== "000000" && !r.isHyperlink) {
-          dominantColor = r.colorHex;
+        const runEffColor = r.colorHex || paraBaseRPr.colorHex || "000000";
+        if (runEffColor !== "000000" && !r.isHyperlink && dominantColor === "000000") {
+          dominantColor = runEffColor;
         }
       }
 

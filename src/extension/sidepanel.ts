@@ -849,6 +849,14 @@ function compileBridgePayloadActions(
     });
 }
 
+const GDOCS_WORD_ONLY_FIXES = new Set<FixAction["type"]>([
+  "fix_table_settings",
+  "set_keep_with_next",
+  "set_widow_control",
+  "set_page_break_before",
+  "fix_page_background",
+]);
+
 async function executeFixes(
   issues: FormatIssue[],
   label: string
@@ -866,8 +874,26 @@ async function executeFixes(
   try {
     // 1. If connected to Apps Script Bridge & active source is Google Docs -> fix LIVE on Google Docs!
     if (sourceKind === "gdocs" && currentDocId && bridge.bridgeUrl.trim()) {
-      const bridgeActions = compileBridgePayloadActions(issues);
-      await sendBg({
+      const liveIssues = issues.filter(
+        (i) =>
+          i.autoFixable &&
+          i.fixAction &&
+          !GDOCS_WORD_ONLY_FIXES.has(i.fixAction.type)
+      );
+      const wordOnlyCount = issues.length - liveIssues.length;
+
+      if (liveIssues.length === 0) {
+        currentBuffer = await applyDocxFixes(currentBuffer, actions, preset);
+        parsedDoc = await parseDocx(currentBuffer, `${currentDocTitle}.docx`);
+        runReanalysis();
+        showToast(
+          "Lỗi này là thiết lập riêng của Word (Google Docs API không hỗ trợ) — đã áp dụng vào bản tải .docx!"
+        );
+        return;
+      }
+
+      const bridgeActions = compileBridgePayloadActions(liveIssues);
+      const bridgeRes = await sendBg<{ data?: { appliedCount?: number } }>({
         type: "CALL_APPS_SCRIPT_BRIDGE",
         bridgeUrl: bridge.bridgeUrl.trim(),
         payload: {
@@ -878,6 +904,8 @@ async function executeFixes(
         },
       });
 
+      const applied = bridgeRes.data?.appliedCount ?? 0;
+
       // Re-fetch freshly updated Google Doc so Side Panel reflects live truth!
       const fresh = await sendBg<{
         docId: string;
@@ -887,7 +915,18 @@ async function executeFixes(
       currentBuffer = base64ToArrayBuffer(fresh.base64);
       parsedDoc = await parseDocx(currentBuffer, `${fresh.title}.docx`);
       runReanalysis();
-      showToast(`Đã sửa trực tiếp trên Google Docs: ${label}!`);
+
+      if (applied === 0) {
+        showToast(
+          "Bridge chưa tìm khớp đoạn để sửa — hãy bấm 'Quét Full tài liệu' rồi thử lại."
+        );
+      } else if (wordOnlyCount > 0) {
+        showToast(
+          `Đã sửa trực tiếp ${applied} thao tác trên Google Docs (${wordOnlyCount} mục chỉ áp dụng khi xuất .docx).`
+        );
+      } else {
+        showToast(`Đã sửa trực tiếp trên Google Docs (${applied} thao tác)!`);
+      }
       return;
     }
 
