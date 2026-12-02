@@ -24,3 +24,6 @@ yarn-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# reference folder
+Other-version-by-ThaiVinh/

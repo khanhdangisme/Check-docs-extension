@@ -2439,3 +2439,383 @@ function insertSampleBuggyContent() {
 
   return scanDocument("full");
 }
+
+// ============================================================================
+// STANDALONE WEB APP BRIDGE FOR CHROME EXTENSION (Deploy 1 lần, sửa MỌI Docs!)
+// ============================================================================
+
+/**
+ * Đặt mã bí mật (tùy chọn) để chỉ Chrome Extension của bạn/nhóm được phép gọi Bridge.
+ * Để trống "" nếu muốn dùng nhanh không cần nhập mã, hoặc điền chuỗi bất kỳ (VD: "datn-2026").
+ */
+var BRIDGE_SECRET_TOKEN = "";
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
+
+function doGet(e) {
+  return jsonOut_({
+    ok: true,
+    service: "CheckDocs DATN Bridge",
+    version: "1.0.0",
+    requiresToken: Boolean(BRIDGE_SECRET_TOKEN),
+  });
+}
+
+function collectBridgeParagraphs_(doc) {
+  var body = doc.getBody();
+  var items = [];
+  var tableIndex = -1;
+  var n = body.getNumChildren();
+  for (var i = 0; i < n; i++) {
+    var child = body.getChild(i);
+    var t = child.getType();
+    if (
+      t === DocumentApp.ElementType.PARAGRAPH ||
+      t === DocumentApp.ElementType.LIST_ITEM
+    ) {
+      var p =
+        t === DocumentApp.ElementType.LIST_ITEM
+          ? child.asListItem()
+          : child.asParagraph();
+      items.push({
+        el: p,
+        text: p.getText().trim(),
+        hasImage: paragraphHasImage_(p),
+        headingLevel: headingEnumToLevel_(p.getHeading()),
+        inTable: false,
+        tableIndex: -1,
+        rowIndex: -1,
+        colIndex: -1,
+      });
+    } else if (t === DocumentApp.ElementType.TABLE) {
+      tableIndex++;
+      var tbl = child.asTable();
+      for (var r = 0; r < tbl.getNumRows(); r++) {
+        var row = tbl.getRow(r);
+        for (var c = 0; c < row.getNumCells(); c++) {
+          var cell = row.getCell(c);
+          for (var pi = 0; pi < cell.getNumChildren(); pi++) {
+            var cp = cell.getChild(pi);
+            var ct = cp.getType();
+            if (
+              ct === DocumentApp.ElementType.PARAGRAPH ||
+              ct === DocumentApp.ElementType.LIST_ITEM
+            ) {
+              var cpEl =
+                ct === DocumentApp.ElementType.LIST_ITEM
+                  ? cp.asListItem()
+                  : cp.asParagraph();
+              items.push({
+                el: cpEl,
+                text: cpEl.getText().trim(),
+                hasImage: paragraphHasImage_(cpEl),
+                headingLevel: headingEnumToLevel_(cpEl.getHeading()),
+                inTable: true,
+                tableIndex: tableIndex,
+                rowIndex: r,
+                colIndex: c,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+  return items;
+}
+
+function findBridgeTarget_(items, act) {
+  // 1. Image-only paragraph stuck in Heading
+  if (act.type === "fix_image_in_heading" && !act.matchText) {
+    var imgOrdinal = act.imageOrdinal || 0;
+    var seen = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].hasImage && items[i].headingLevel !== null) {
+        if (seen === imgOrdinal) return items[i].el;
+        seen++;
+      }
+    }
+    // Fallback: first image in heading
+    for (var j = 0; j < items.length; j++) {
+      if (items[j].hasImage && items[j].headingLevel !== null) {
+        return items[j].el;
+      }
+    }
+    return null;
+  }
+
+  var needle = String(act.matchText || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 2. Table cell match (exact table/row/col first)
+  if (act.inTable && typeof act.tableIndex === "number") {
+    for (var t = 0; t < items.length; t++) {
+      var it = items[t];
+      if (
+        it.inTable &&
+        it.tableIndex === act.tableIndex &&
+        it.rowIndex === act.rowIndex &&
+        it.colIndex === act.colIndex
+      ) {
+        var normCell = it.text.replace(/\s+/g, " ").trim();
+        if (!needle || normCell === needle || normCell.indexOf(needle.slice(0, 30)) === 0) {
+          return it.el;
+        }
+      }
+    }
+  }
+
+  // 3. Exact normalized text match with occurrenceIndex
+  if (needle) {
+    var targetOcc = act.occurrenceIndex || 0;
+    var occ = 0;
+    var fallback = null;
+    for (var k = 0; k < items.length; k++) {
+      var norm = items[k].text.replace(/\s+/g, " ").trim();
+      if (norm === needle) {
+        if (occ === targetOcc) return items[k].el;
+        if (!fallback) fallback = items[k].el;
+        occ++;
+      }
+    }
+    if (fallback) return fallback;
+
+    // 4. Prefix match fallback (useful if previous action in same batch modified em-dash or spaces!)
+    var shortNeedle = needle
+      .replace(/[—–]/g, "-")
+      .replace(/\s+/g, " ")
+      .slice(0, 36)
+      .toLowerCase();
+    for (var m = 0; m < items.length; m++) {
+      var normM = items[m].text
+        .replace(/[—–]/g, "-")
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+      if (normM.indexOf(shortNeedle) !== -1) {
+        return items[m].el;
+      }
+    }
+  }
+
+  return null;
+}
+
+function doPost(e) {
+  try {
+    var raw = (e && e.postData && e.postData.contents) || "{}";
+    var payload = JSON.parse(raw);
+
+    if (BRIDGE_SECRET_TOKEN && payload.token !== BRIDGE_SECRET_TOKEN) {
+      return jsonOut_({
+        ok: false,
+        error: "Sai Secret Token. Vui lòng kiểm tra lại cấu hình kết nối.",
+      });
+    }
+
+    if (payload.ping) {
+      return jsonOut_({ ok: true, message: "Kết nối Bridge thành công!" });
+    }
+
+    var docId = payload.docId;
+    if (!docId) {
+      return jsonOut_({ ok: false, error: "Thiếu docId của Google Docs." });
+    }
+
+    var doc = DocumentApp.openById(docId);
+    var body = doc.getBody();
+    var presetCfg = payload.pageSetup || {};
+    var bodyFontPt = Number(presetCfg.defaultFontSizePt) || 13;
+    var defaultFont = presetCfg.defaultFont || "Times New Roman";
+    var rules = getBaseComponentRules_(bodyFontPt);
+    Object.keys(rules).forEach(function (k) {
+      if (k !== "code_block") rules[k].fontFamily = defaultFont;
+    });
+
+    var actions = (payload.actions || []).slice().sort(function (a, b) {
+      return (FIX_ORDER_[a.type] || 50) - (FIX_ORDER_[b.type] || 50);
+    });
+
+    var items = collectBridgeParagraphs_(doc);
+    var appliedCount = 0;
+    var fixedPage = false;
+
+    for (var i = 0; i < actions.length; i++) {
+      var act = actions[i];
+      if (!act) continue;
+
+      if (act.type === "fix_page_setup") {
+        if (fixedPage) continue;
+        fixedPage = true;
+        body.setPageWidth(cmToPt_(Number(presetCfg.widthCm) || 21));
+        body.setPageHeight(cmToPt_(Number(presetCfg.heightCm) || 29.7));
+        body.setMarginLeft(cmToPt_(Number(presetCfg.marginLeftCm) || 3));
+        body.setMarginRight(cmToPt_(Number(presetCfg.marginRightCm) || 2));
+        body.setMarginTop(cmToPt_(Number(presetCfg.marginTopCm) || 2));
+        body.setMarginBottom(cmToPt_(Number(presetCfg.marginBottomCm) || 2));
+        appliedCount++;
+        continue;
+      }
+
+      var p = findBridgeTarget_(items, act);
+      if (!p) continue;
+      var pl = act.payload || {};
+      var textObj = p.editAsText();
+
+      switch (act.type) {
+        case "fix_image_in_heading":
+          p.setHeading(DocumentApp.ParagraphHeading.NORMAL);
+          p.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+          p.setLineSpacing(1.0);
+          p.setSpacingBefore(6);
+          p.setSpacingAfter(6);
+          p.setIndentFirstLine(0);
+          p.setIndentStart(0);
+          appliedCount++;
+          break;
+
+        case "set_heading_style":
+        case "set_paragraph_style": {
+          var lvl = pl.headingLevel;
+          if (!lvl && pl.expectedStyleName) {
+            var hm = String(pl.expectedStyleName).match(/([1-6])/);
+            lvl = hm ? Number(hm[1]) : 1;
+          }
+          p.setHeading(levelToHeadingEnum_(lvl || 1));
+          var tRule = rules[pl.componentType] || rules["heading_" + (lvl || 1)] || rules.heading_1;
+          applyRuleToParagraph_(p, tRule);
+          appliedCount++;
+          break;
+        }
+
+        case "replace_em_dash":
+          textObj.replaceText("(\\d)\\s*[—–]\\s*(\\d)", "$1-$2");
+          textObj.replaceText("\\s*[—–]\\s*", " - ");
+          appliedCount++;
+          break;
+
+        case "fix_manual_spaces":
+          textObj.replaceText(" {3,}", " ");
+          appliedCount++;
+          break;
+
+        case "fix_caption":
+        case "fix_figure_table_number":
+        case "fix_caption_style_split": {
+          var prefix = String(pl.newPrefix || "");
+          var capBody = String(pl.captionBody || "");
+          var fullCap = capBody ? prefix + " " + capBody : prefix;
+          var capRule =
+            pl.kind === "table" ? rules.table_caption : rules.figure_caption;
+          textObj.setText(fullCap);
+          if (fullCap.length > 0) {
+            textObj.setFontFamily(capRule.fontFamily);
+            textObj.setFontSize(capRule.fontSizePt);
+            textObj.setItalic(false);
+            textObj.setForegroundColor("#000000");
+            textObj.setBold(0, fullCap.length - 1, false);
+            if (prefix.length > 0) {
+              textObj.setBold(
+                0,
+                Math.min(prefix.length - 1, fullCap.length - 1),
+                true
+              );
+            }
+          }
+          p.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+          p.setLineSpacing(1.0);
+          p.setSpacingBefore(6);
+          p.setSpacingAfter(6);
+          p.setIndentFirstLine(0);
+          p.setIndentStart(0);
+          appliedCount++;
+          break;
+        }
+
+        case "set_font_family":
+          if (textObj.getText().length > 0) {
+            textObj.setFontFamily(pl.fontFamily || defaultFont);
+          }
+          appliedCount++;
+          break;
+
+        case "set_font_size":
+          if (textObj.getText().length > 0) {
+            textObj.setFontSize(Number(pl.fontSizePt) || bodyFontPt);
+          }
+          appliedCount++;
+          break;
+
+        case "set_font_style": {
+          var txt = textObj.getText();
+          if (pl.uppercase && txt) {
+            textObj.setText(txt.toUpperCase());
+            txt = textObj.getText();
+          }
+          if (txt.length > 0) {
+            textObj.setBold(Boolean(pl.bold));
+            textObj.setItalic(Boolean(pl.italic));
+          }
+          appliedCount++;
+          break;
+        }
+
+        case "set_font_color":
+          if (textObj.getText().length > 0) {
+            var hex = String(pl.colorHex || "000000");
+            if (hex.charAt(0) !== "#") hex = "#" + hex;
+            textObj.setForegroundColor(hex);
+          }
+          appliedCount++;
+          break;
+
+        case "set_alignment":
+          p.setAlignment(strToAlignmentEnum_(pl.alignment || "justify"));
+          appliedCount++;
+          break;
+
+        case "set_line_spacing":
+          p.setLineSpacing(Number(pl.lineSpacing) || 1.5);
+          appliedCount++;
+          break;
+
+        case "set_paragraph_spacing":
+          if (pl.spaceBeforePt !== undefined) {
+            p.setSpacingBefore(Number(pl.spaceBeforePt));
+          }
+          if (pl.spaceAfterPt !== undefined) {
+            p.setSpacingAfter(Number(pl.spaceAfterPt));
+          }
+          appliedCount++;
+          break;
+
+        case "set_indent":
+          if (pl.hangingIndentCm !== undefined && Number(pl.hangingIndentCm) > 0) {
+            p.setIndentStart(cmToPt_(Number(pl.hangingIndentCm)));
+            p.setIndentFirstLine(0);
+          } else {
+            if (pl.leftIndentCm !== undefined) {
+              p.setIndentStart(cmToPt_(Number(pl.leftIndentCm)));
+            }
+            if (pl.firstLineIndentCm !== undefined) {
+              p.setIndentFirstLine(cmToPt_(Number(pl.firstLineIndentCm)));
+            }
+          }
+          appliedCount++;
+          break;
+      }
+    }
+
+    doc.saveAndClose();
+    return jsonOut_({ ok: true, appliedCount: appliedCount });
+  } catch (err) {
+    return jsonOut_({
+      ok: false,
+      error: err && err.message ? err.message : String(err),
+    });
+  }
+}

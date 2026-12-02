@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CheckDocs DATN</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <!-- HEADER -->
+    <div class="header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot">CD</span>
+          <span>CheckDocs DATN</span>
+        </div>
+        <div class="header-right">
+          <span id="scorePill" class="score-pill score-ok">--/100</span>
+          <button
+            id="btnRefreshTab"
+            class="icon-btn"
+            title="Làm mới tab Google Docs hiện tại"
+          >
+            ↻
+          </button>
+        </div>
+      </div>
+
+      <div class="doc-status-strip">
+        <span id="activeDocTitle" class="doc-status-title">
+          Đang kiểm tra tab hiện tại...
+        </span>
+        <span
+          id="bridgeBadge"
+          class="bridge-badge bridge-off"
+          title="Bấm để cấu hình cầu nối sửa trực tiếp Google Docs"
+        >
+          Chưa nối Live Fix
+        </span>
+      </div>
+
+      <div class="tabs">
+        <button id="tabCheck" class="tab-btn active" data-tab="check">
+          Kiểm tra
+        </button>
+        <button id="tabOutline" class="tab-btn" data-tab="outline">
+          Cấu trúc
+        </button>
+        <button id="tabRules" class="tab-btn" data-tab="rules">
+          Quy chuẩn
+        </button>
+        <button id="tabConnect" class="tab-btn" data-tab="connect">
+          Kết nối
+        </button>
+      </div>
+    </div>
+
+    <!-- SCROLLABLE CONTENT -->
+    <div class="content">
+      <div id="loadingBanner" class="loading-banner">
+        <div class="spinner"></div>
+        <span id="loadingText">Đang quét tài liệu...</span>
+      </div>
+
+      <!-- TAB 1: CHECK & FIX -->
+      <div id="viewCheck">
+        <div class="scan-grid">
+          <button id="btnScanFull" class="btn btn-primary">
+            Quét Full tài liệu
+          </button>
+          <button id="btnScanSel" class="btn btn-soft">
+            Quét khối bôi đen
+          </button>
+        </div>
+
+        <div class="quick-opts">
+          <label>
+            <input id="chkSkipCover" type="checkbox" />
+            Bỏ trang bìa đầu
+          </label>
+          <label>
+            <input id="chkGroupByPara" type="checkbox" checked />
+            Gộp lỗi cùng đoạn
+          </label>
+          <label
+            style="
+              color: #4f46e5;
+              font-weight: 600;
+              text-decoration: underline;
+            "
+          >
+            Nạp .docx
+            <input
+              id="localDocxInput"
+              type="file"
+              accept=".docx"
+              class="hidden"
+            />
+          </label>
+        </div>
+
+        <!-- Scoped Selection Helper -->
+        <div id="selectionBox" class="sel-box hidden">
+          <div
+            style="
+              font-size: 11px;
+              font-weight: 700;
+              color: #3730a3;
+              margin-bottom: 4px;
+            "
+          >
+            Vùng cần quét khối (bôi đen trên Docs hoặc dán đoạn văn):
+          </div>
+          <textarea
+            id="selectionTextarea"
+            rows="3"
+            placeholder="Bấm 'Lấy vùng bôi đen' hoặc dán đoạn copy từ Google Docs..."
+          ></textarea>
+          <div class="sel-actions">
+            <button id="btnGrabSel" class="btn btn-sm" style="flex: 1">
+              Lấy vùng bôi đen
+            </button>
+            <button
+              id="btnRunSelScan"
+              class="btn btn-primary btn-sm"
+              style="flex: 1"
+            >
+              Quét khối này
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="scopeNotice"
+          class="hidden"
+          style="
+            font-size: 10.5px;
+            color: #4338ca;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: 7px;
+            padding: 5px 8px;
+            margin-bottom: 8px;
+          "
+        ></div>
+
+        <!-- Summary -->
+        <div id="summaryBar" class="summary-bar hidden">
+          <div class="stat-badges">
+            <span id="cntErr" class="stat-badge sb-err">0 Lỗi</span>
+            <span id="cntWarn" class="stat-badge sb-warn">0 Cảnh báo</span>
+            <span id="cntInfo" class="stat-badge sb-info">0 Gợi ý</span>
+          </div>
+          <span id="docStats" style="font-size: 10px; color: #64748b"></span>
+        </div>
+
+        <!-- 7 Priority Quick Chips -->
+        <div id="prioritySection" class="hidden">
+          <div class="section-label">7 Lỗi ưu tiên (bấm ⚡ để fix nhóm)</div>
+          <div id="priorityChips" class="chip-wrap"></div>
+        </div>
+
+        <!-- Filters + Fix All + Export -->
+        <div id="controlsSection" class="hidden">
+          <div class="filter-row">
+            <select id="catFilter">
+              <option value="all">Tất cả nhóm lỗi</option>
+              <option value="priority">7 Lỗi ưu tiên</option>
+              <option value="typography">Font, Kiểu & Căn lề</option>
+              <option value="spacing">Giãn dòng & Lề đoạn</option>
+              <option value="layout">Bố cục trang (A4)</option>
+              <option value="numbering">Đánh số Figure/Table</option>
+              <option value="word_setup">Word Setup & Sạch chữ</option>
+            </select>
+          </div>
+
+          <button id="btnFixAll" class="btn btn-success fix-all-btn">
+            Fix tất cả (0 lỗi)
+          </button>
+
+          <div class="export-row">
+            <button id="btnDownloadDocx" class="btn btn-sm">
+              ⬇ Tải .docx đã sửa
+            </button>
+            <button id="btnExportMd" class="btn btn-sm">
+              📄 Xuất báo cáo .md
+            </button>
+          </div>
+
+          <div
+            id="ignoredBar"
+            class="hidden"
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              font-size: 10.5px;
+              color: #64748b;
+              margin-bottom: 8px;
+            "
+          >
+            <span id="ignoredCountText"></span>
+            <button
+              id="btnRestoreIgnored"
+              class="btn btn-sm"
+              style="padding: 2px 7px; font-size: 10px"
+            >
+              Khôi phục đã bỏ qua
+            </button>
+          </div>
+        </div>
+
+        <div id="issueList">
+          <div class="state-box">
+            <div class="state-icon">📄</div>
+            <div class="state-title">Sẵn sàng kiểm tra Google Docs</div>
+            <div class="state-desc">
+              Mở bất kỳ file Google Docs nào rồi bấm
+              <strong>Quét Full tài liệu</strong> — không cần dán script vào
+              file, không cần API key!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: OUTLINE -->
+      <div id="viewOutline" class="hidden">
+        <div class="section-label">
+          Cây Chương & Tiêu đề (bấm để nhảy tới hoặc quét riêng mục)
+        </div>
+        <div id="outlineList">
+          <div class="state-box">
+            <div class="state-desc">
+              Hãy bấm <strong>Quét Full tài liệu</strong> ở tab Kiểm tra để tải
+              cây cấu trúc tài liệu.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RULES / PRESET -->
+      <div id="viewRules" class="hidden">
+        <div class="card-box">
+          <div class="card-title">Chọn nhanh Bộ Quy Chuẩn (Preset)</div>
+          <div
+            style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px"
+          >
+            <button class="btn btn-sm preset-btn" data-preset="datn-standard">
+              ĐATN 13pt
+            </button>
+            <button
+              class="btn btn-sm preset-btn"
+              data-preset="fpt-capstone-draft"
+            >
+              FPT 12pt
+            </button>
+            <button class="btn btn-sm preset-btn" data-preset="quick-7-errors">
+              Chỉ 7 lỗi
+            </button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">Thông số chữ & Bố cục trang (cm)</div>
+          <div class="field-grid">
+            <div class="field">
+              <label>Font mặc định</label>
+              <input id="setFont" type="text" value="Times New Roman" />
+            </div>
+            <div class="field">
+              <label>Cỡ chữ Body (pt)</label>
+              <input id="setBodyPt" type="number" step="0.5" value="13" />
+            </div>
+            <div class="field">
+              <label>Giãn dòng Body</label>
+              <input id="setLineSp" type="number" step="0.05" value="1.5" />
+            </div>
+            <div class="field">
+              <label>Lề Trái (cm)</label>
+              <input id="setMarL" type="number" step="0.1" value="3" />
+            </div>
+            <div class="field">
+              <label>Lề Phải (cm)</label>
+              <input id="setMarR" type="number" step="0.1" value="2" />
+            </div>
+            <div class="field">
+              <label>Lề Trên (cm)</label>
+              <input id="setMarT" type="number" step="0.1" value="2" />
+            </div>
+            <div class="field">
+              <label>Lề Dưới (cm)</label>
+              <input id="setMarB" type="number" step="0.1" value="2" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">Bật / Tắt quy tắc kiểm tra</div>
+          <div id="toggleList"></div>
+        </div>
+
+        <button
+          id="btnSaveRules"
+          class="btn btn-primary"
+          style="width: 100%; padding: 8px"
+        >
+          Lưu Quy chuẩn & Quét lại
+        </button>
+      </div>
+
+      <!-- TAB 4: CONNECT (1-TIME STANDALONE BRIDGE FOR LIVE FIX) -->
+      <div id="viewConnect" class="hidden">
+        <div class="card-box">
+          <div class="card-title">
+            Cầu nối Sửa trực tiếp trên Google Docs (Cài 1 lần — Dùng MỌI file!)
+          </div>
+          <p
+            style="
+              margin: 0 0 8px;
+              font-size: 11px;
+              color: #64748b;
+              line-height: 1.45;
+            "
+          >
+            Quét lỗi chạy <strong>tức thì không cần cài đặt</strong>. Dán URL
+            Apps Script Bridge bên dưới <strong>1 lần duy nhất</strong> để bấm
+            <em>Fix / Fix tất cả</em> sửa thẳng vào mọi file Google Docs (cũ lẫn
+            mới) mà không bao giờ phải dán script vào từng file!
+          </p>
+
+          <div class="field">
+            <label>Apps Script Web App URL (đuôi /exec)</label>
+            <input
+              id="bridgeUrlInput"
+              type="text"
+              placeholder="https://script.google.com/macros/s/.../exec"
+            />
+          </div>
+
+          <div class="field">
+            <label>Secret Token (tùy chọn, khớp BRIDGE_SECRET_TOKEN)</label>
+            <input
+              id="bridgeTokenInput"
+              type="password"
+              placeholder="Để trống nếu chưa đặt mã bảo mật"
+            />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">
+            <button id="btnSaveBridge" class="btn btn-primary btn-sm">
+              Lưu kết nối
+            </button>
+            <button id="btnPingBridge" class="btn btn-soft btn-sm">
+              Kiểm tra (Ping)
+            </button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">Hướng dẫn tạo Bridge 1 lần (60 giây)</div>
+          <ol class="step-list">
+            <li>
+              Mở <strong>script.google.com</strong> → bấm
+              <strong>Dự án mới (New project)</strong>.
+            </li>
+            <li>
+              Dán toàn bộ file <code>apps-script/Code.gs</code> từ repo vào rồi
+              bấm Lưu (<code>Cmd/Ctrl + S</code>).
+            </li>
+            <li>
+              Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới</strong>
+              → chọn <strong>Ứng dụng web (Web app)</strong>:
+              <br />• Thực thi dưới danh nghĩa: <strong>Tôi (Me)</strong>
+              <br />• Ai có quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong>
+            </li>
+            <li>
+              Copy URL có đuôi <code>/exec</code> dán vào ô phía trên và bấm
+              <strong>Lưu kết nối</strong>. Xong vĩnh viễn!
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="sidepanel.bundle.js"></script>
+  </body>
+</html>
