@@ -357,25 +357,40 @@
         </div>
 
         <div class="card-box">
-          <div class="card-title">Hướng dẫn tạo Bridge 1 lần (60 giây)</div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 6px;
+              margin-bottom: 7px;
+            "
+          >
+            <div class="card-title" style="margin-bottom: 0">
+              Hướng dẫn tạo Bridge 1 lần (60 giây)
+            </div>
+            <button id="btnCopyCodeGs" class="btn btn-soft btn-sm">
+              📋 Copy Code.gs
+            </button>
+          </div>
           <ol class="step-list">
             <li>
-              Mở <strong>script.google.com</strong> → bấm
-              <strong>Dự án mới (New project)</strong>.
+              Bấm nút <strong>📋 Copy Code.gs</strong> ngay phía trên.
             </li>
             <li>
-              Dán toàn bộ file <code>apps-script/Code.gs</code> từ repo vào rồi
-              bấm Lưu (<code>Cmd/Ctrl + S</code>).
+              Mở <strong>script.google.com</strong> → bấm
+              <strong>Dự án mới (New project)</strong> → dán vào file
+              <code>Code.gs</code> rồi lưu (<code>Cmd/Ctrl + S</code>).
             </li>
             <li>
               Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới</strong>
               → chọn <strong>Ứng dụng web (Web app)</strong>:
               <br />• Thực thi dưới danh nghĩa: <strong>Tôi (Me)</strong>
-              <br />• Ai có quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong>
+              <br />• Người có quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong>
             </li>
             <li>
               Copy URL có đuôi <code>/exec</code> dán vào ô phía trên và bấm
-              <strong>Lưu kết nối</strong>. Xong vĩnh viễn!
+              <strong>Kiểm tra (Ping)</strong>. Xong vĩnh viễn!
             </li>
           </ol>
         </div>

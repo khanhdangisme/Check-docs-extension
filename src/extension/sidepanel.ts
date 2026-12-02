@@ -15,6 +15,7 @@ import { exportReportAsMarkdown } from "../lib/rules/reportExporter";
 
 declare const chrome: {
   runtime: {
+    getURL: (path: string) => string;
     sendMessage: (
       msg: unknown,
       cb: (resp: Record<string, unknown>) => void
@@ -539,11 +540,23 @@ function renderPriorityChips(activeIssues: FormatIssue[]): void {
   });
 }
 
+function isWordOnlyInLiveMode(iss: FormatIssue): boolean {
+  return Boolean(
+    sourceKind === "gdocs" &&
+      bridge.bridgeUrl.trim() &&
+      iss.fixAction &&
+      GDOCS_WORD_ONLY_FIXES.has(iss.fixAction.type)
+  );
+}
+
 function renderIssues(): void {
   const list = getFilteredIssues();
-  const fixable = list.filter((i) => i.autoFixable && i.fixAction);
+  const isLive = Boolean(sourceKind === "gdocs" && bridge.bridgeUrl.trim());
+  const fixable = list.filter(
+    (i) => i.autoFixable && i.fixAction && (!isLive || !isWordOnlyInLiveMode(i))
+  );
   const btnFixAll = $<HTMLButtonElement>("btnFixAll");
-  btnFixAll.textContent = bridge.bridgeUrl.trim()
+  btnFixAll.textContent = isLive
     ? `Fix trực tiếp lên Docs (${fixable.length} lỗi)`
     : `Fix tất cả trên .docx (${fixable.length} lỗi)`;
   btnFixAll.disabled = busy || fixable.length === 0;
@@ -676,7 +689,9 @@ function renderSingleIssueCard(iss: FormatIssue): string {
       </div>
       ${
         iss.autoFixable && iss.fixAction
-          ? `<button class="btn btn-primary btn-sm" data-fix-id="${iss.id}">Fix lỗi này</button>`
+          ? isWordOnlyInLiveMode(iss)
+            ? `<button class="btn btn-sm" data-fix-id="${iss.id}" title="Google Docs không hỗ trợ thuộc tính này — bấm để sửa sẵn vào bản tải .docx" style="color:#92400e;background:#fffbeb;border-color:#fde68a;">Sửa vào .docx</button>`
+            : `<button class="btn btn-primary btn-sm" data-fix-id="${iss.id}">Fix lỗi này</button>`
           : ""
       }
     </div>
@@ -1109,8 +1124,10 @@ async function init(): Promise<void> {
 
   // Fix All
   $("btnFixAll").onclick = () => {
+    const isLive = Boolean(sourceKind === "gdocs" && bridge.bridgeUrl.trim());
     const targets = getFilteredIssues().filter(
-      (i) => i.autoFixable && i.fixAction
+      (i) =>
+        i.autoFixable && i.fixAction && (!isLive || !isWordOnlyInLiveMode(i))
     );
     executeFixes(targets, `${targets.length} lỗi`);
   };
@@ -1166,6 +1183,17 @@ async function init(): Promise<void> {
   $("btnSaveRules").onclick = () => saveRulesFromForm();
 
   // Bridge Connect tab
+  $("btnCopyCodeGs").onclick = async () => {
+    try {
+      const resp = await fetch(chrome.runtime.getURL("sidepanel/Code.gs.txt"));
+      const codeText = await resp.text();
+      await navigator.clipboard.writeText(codeText);
+      showToast("Đã copy toàn bộ mã Code.gs! Dán vào script.google.com và Deploy.");
+    } catch {
+      showToast("Không copy được tự động — hãy mở file apps-script/Code.gs trong repo.");
+    }
+  };
+
   $("btnSaveBridge").onclick = async () => {
     bridge = {
       bridgeUrl: $<HTMLInputElement>("bridgeUrlInput").value.trim(),

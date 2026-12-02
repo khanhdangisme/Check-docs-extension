@@ -159,6 +159,17 @@ async function main() {
   console.log(
     `Bundled chrome-extension/sidepanel/sidepanel.bundle.js (${Math.round(stat.size / 1024)} KB).`
   );
+
+  // Copy latest Code.gs into extension so users can 1-click copy from Connect tab
+  const codeGsSrc = path.join(root, "apps-script", "Code.gs");
+  const codeGsDest = path.join(
+    root,
+    "chrome-extension",
+    "sidepanel",
+    "Code.gs.txt"
+  );
+  fs.copyFileSync(codeGsSrc, codeGsDest);
+  console.log("Synced chrome-extension/sidepanel/Code.gs.txt.");
 }
 
 main().catch((err) => {
